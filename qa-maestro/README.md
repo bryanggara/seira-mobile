@@ -63,6 +63,7 @@ days) holds:
 | `runs/<session>/<scenario>/` | Maestro screenshots, `screen.mp4`, `logcat.txt`, `maestro.log`, `report.xml`, `debug/` |
 | `server/` | `launch.json`, `server.log`, `bots.json` |
 | `emulator.log`, `install.log` | Device setup |
+| `avd-env.txt`, `avdmanager-*.{log,txt}`, `emulator-list-avds.txt`, `avd-config.ini` | Where the AVD was created and its final `config.ini` (written even when the emulator step fails) |
 
 The artifact holds only fixture data. Anyone signed in to GitHub can download
 artifacts of a public repository.
@@ -74,7 +75,5 @@ artifacts of a public repository.
 - Maestro is pinned to a version and checked against its SHA-256 in the
   workflow.
 - The other workflows of this repository do not run on a push to
-  `qa/maestro`. `apple-release.yml` has a daily schedule: once Actions is on
-  for the fork, disable that workflow there so the fork does not spend
-  macOS minutes on it.
+  `qa/maestro`.
 - iOS (macOS runner and simulator) is not in this workflow yet.

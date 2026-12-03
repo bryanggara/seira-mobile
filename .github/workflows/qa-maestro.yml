@@ -144,11 +144,39 @@ jobs:
       - name: Start the emulator (boots while the app builds)
         run: |
           set -euo pipefail
-          mkdir -p "$GITHUB_WORKSPACE/qa-artifacts"
+          out="$GITHUB_WORKSPACE/qa-artifacts"
+          mkdir -p "$out"
+          # Pin the AVD folder: without it, avdmanager may follow XDG_CONFIG_HOME
+          # and the AVD ends up somewhere other than $HOME/.android/avd.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          {
+            echo "HOME=$HOME"
+            echo "XDG_CONFIG_HOME=${XDG_CONFIG_HOME:-}"
+            echo "ANDROID_USER_HOME=${ANDROID_USER_HOME:-}"
+            echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME"
+          } > "$out/avd-env.txt"
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
-            --name qa35 --package "$SYSTEM_IMAGE" --device pixel_6 --force
-          avd_home="${ANDROID_AVD_HOME:-${ANDROID_USER_HOME:-$HOME/.android}/avd}"
-          printf 'hw.ramSize=3072\ndisk.dataPartition.size=6G\nhw.keyboard=yes\n' >> "$avd_home/qa35.avd/config.ini"
+            --name qa35 --package "$SYSTEM_IMAGE" --device pixel_6 --force \
+            2>&1 | tee "$out/avdmanager-create.log"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" list avd 2>&1 | tee "$out/avdmanager-list.txt" || true
+          "$ANDROID_HOME/emulator/emulator" -list-avds 2>&1 | tee "$out/emulator-list-avds.txt" || true
+          # Take the path avdmanager reports, so a folder it chose on its own is still found.
+          avd_dir="$(sed -n 's/^ *Path: *//p' "$out/avdmanager-list.txt" | grep '/qa35\.avd$' | head -n 1 || true)"
+          [ -n "$avd_dir" ] || avd_dir="$ANDROID_AVD_HOME/qa35.avd"
+          echo "AVD folder: $avd_dir"
+          if [ ! -f "$avd_dir/config.ini" ]; then
+            find "$HOME" "$RUNNER_TEMP" -maxdepth 5 -name 'qa35.avd' -print 2>/dev/null > "$out/avd-search.txt" || true
+            echo "::error::config.ini not found in $avd_dir (see avd-search.txt in the artifact)"
+            exit 1
+          fi
+          printf 'hw.ramSize=3072\ndisk.dataPartition.size=6G\nhw.keyboard=yes\n' >> "$avd_dir/config.ini"
+          cp "$avd_dir/config.ini" "$out/avd-config.ini"
+          if [ "$(dirname "$avd_dir")" != "$ANDROID_AVD_HOME" ]; then
+            export ANDROID_AVD_HOME="$(dirname "$avd_dir")"
+            echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          fi
           nohup "$ANDROID_HOME/emulator/emulator" -avd qa35 -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu swiftshader_indirect -camera-back none -camera-front none -accel on \
             > "$GITHUB_WORKSPACE/qa-artifacts/emulator.log" 2>&1 &

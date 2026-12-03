@@ -1,0 +1,43 @@
+# Send an image, client session (candidate 1)
+# Source tip: seira-mobile 5e2a059. Selectors are visible text / contentDescription:
+# no testTagsAsResourceId in android/ (grep empty), so Compose testTags are NOT matchable by id.
+# Env: APP_ID (default bot.seira.companion), BOT_NAME (bot to open, see flows/README.md).
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- addMedia:
+    - assets/test-image.png       # self-made 64x64 PNG; lands in the emulator gallery
+- extendedWaitUntil:
+    visible: "Open menu"          # android/app/src/main/kotlin/bot/seira/companion/ui/home/HomeTopBar.kt:61
+    timeout: 30000
+- tapOn: "${BOT_NAME}"           # android/app/src/main/kotlin/bot/seira/companion/ui/TeamRail.kt:188-193
+- extendedWaitUntil:
+    visible: "Message ${BOT_NAME}"   # android/app/src/main/kotlin/bot/seira/companion/ui/ChatComposer.kt:380
+    timeout: 15000
+- takeScreenshot: client-send-image-01-chat
+- tapOn: "More"                   # plus button, android/app/src/main/kotlin/bot/seira/companion/ui/ChatComposer.kt:403 (mobile_more_4bab2d8f, strings.xml:564)
+- tapOn: "Photos"                 # android/app/src/main/kotlin/bot/seira/companion/ui/ChatPlusSheet.kt:270 (strings_chat.xml:15); launches PickVisualMedia.ImageOnly, ChatScreen.kt:849-853
+# System photo picker (not our code, selectors UNVERIFIED): pick the first image in the grid.
+- extendedWaitUntil:
+    visible: "Photos|Recent|Add"
+    timeout: 15000
+- tapOn:
+    point: "20%,30%"
+- takeScreenshot: client-send-image-02-picker
+- runFlow:
+    when:
+      visible: "Add"
+    commands:
+      - tapOn: "Add"
+- tapOn: "Message ${BOT_NAME}"
+- inputText: "image test"
+- takeScreenshot: client-send-image-03-attached
+- tapOn: "Send"                   # android/app/src/main/kotlin/bot/seira/companion/ui/ChatComposer.kt:538 (strings.xml:241)
+# Expected (candidate 1): pre-check GET /api/instances answers 403, Session.kt:1777-1786 only handles 404,
+# so the raw server error is shown and nothing is sent.
+- extendedWaitUntil:
+    visible: ".*admin scope.*"     # server text "forbidden: this session lacks the admin scope" (not in android/; from server/request-auth.ts)
+    timeout: 20000
+- takeScreenshot: client-send-image-error

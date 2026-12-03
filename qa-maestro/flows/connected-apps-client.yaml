@@ -1,0 +1,25 @@
+# Connected apps row in the drawer, client session (candidate 3)
+# Source tip: seira-mobile 5e2a059. Selectors are visible text / contentDescription:
+# no testTagsAsResourceId in android/ (grep empty), so Compose testTags are NOT matchable by id.
+# Env: APP_ID (default bot.seira.companion), BOT_NAME (bot to open, see flows/README.md).
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible: "Open menu"          # android/app/src/main/kotlin/bot/seira/companion/ui/home/HomeTopBar.kt:61
+    timeout: 30000
+- tapOn: "Open menu"
+- scrollUntilVisible:
+    element: "Connected apps"     # android/app/src/main/kotlin/bot/seira/companion/ui/home/HomeDrawer.kt:175 (strings_settings.xml:21); row is not gated
+- takeScreenshot: client-connected-apps-01-drawer
+- assertVisible: "Connected apps"
+- tapOn: "Connected apps"
+- takeScreenshot: client-connected-apps-02-screen
+# Expected (candidate 3): the row exists for a chat-only session and the screen errors with the scope message
+# (ConnectedAppsScreen.kt:109,137 -> Session.kt:3178-3197 reportError).
+- extendedWaitUntil:
+    visible: ".*admin scope.*"
+    timeout: 20000
+- takeScreenshot: client-connected-apps-error

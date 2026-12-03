@@ -1,0 +1,67 @@
+# Pairs a freshly cleared app with the disposable server through the app's own form: address, then the server's
+# twelve-symbol code. That is the server pairing (POST /api/auth/pair), so the app stores the session's real scopes.
+# A seira://pair?token= link would take the desktop-companion road instead, where canAdminister is always true.
+# Env: APP_ID, SERVER_ADDRESS (10.0.2.2:PORT), PAIR_CODE (ABCD-EFGH-JKLM), SCOPE (client or admin, for file names).
+# Ends on the home screen ("Open menu"), the starting state every scenario flow expects.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+    stopApp: true
+    permissions:
+      all: allow
+# Welcome pages: Continue until the last page offers "Connect my computer" (onboarding/IntroScreen.kt).
+- extendedWaitUntil:
+    visible: "Continue|Connect my computer"
+    timeout: 30000
+- repeat:
+    while:
+      notVisible: "Connect my computer"
+    times: 8
+    commands:
+      - tapOn: "Continue"
+- takeScreenshot: ${SCOPE}-pair-01-welcome
+- tapOn: "Connect my computer"
+# Pairing screen: the manual form sits under "Enter a code instead" (PairingScreen.kt, ManualSection).
+- extendedWaitUntil:
+    visible: "Enter a code instead"
+    timeout: 20000
+- tapOn: "Enter a code instead"
+- scrollUntilVisible:
+    element: "https://mac.example or 192.168.1.42:8810"
+    direction: DOWN
+    timeout: 15000
+- tapOn: "https://mac.example or 192.168.1.42:8810"
+- inputText: ${SERVER_ADDRESS}
+- hideKeyboard
+- takeScreenshot: ${SCOPE}-pair-02-address
+- scrollUntilVisible:
+    element: "Continue"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "Continue"
+# Confirmation card for a typed address asks for the code (PairingScreen.kt, Step.EnterCode).
+- extendedWaitUntil:
+    visible: "6-digit or ABCD-EFGH-JKLM code"
+    timeout: 30000
+- tapOn: "6-digit or ABCD-EFGH-JKLM code"
+- inputText: ${PAIR_CODE}
+- hideKeyboard
+- takeScreenshot: ${SCOPE}-pair-03-code
+- tapOn: "Connect"
+# After the first pairing: the notification step ("Not now"), and a connected card on some builds ("Done").
+- repeat:
+    while:
+      notVisible: "Open menu"
+    times: 6
+    commands:
+      - extendedWaitUntil:
+          visible: "Open menu|Not now|Done"
+          timeout: 20000
+      - tapOn:
+          text: "Not now|Done"
+          optional: true
+- extendedWaitUntil:
+    visible: "Open menu"
+    timeout: 30000
+- takeScreenshot: ${SCOPE}-pair-04-home

@@ -1,0 +1,216 @@
+name: QA Maestro (fork only)
+
+# Device QA for the Android app: an emulator, a disposable Seira server built
+# from source with the fake engine, and two pairings made through the app's own
+# code form (client scope, then admin + client). Lives only on the fork's
+# qa/maestro branch; it is never part of a pull request to seira-bot.
+#
+# GitHub runs workflow_dispatch only for workflows on the default branch, so a
+# push to qa/maestro is the normal trigger: edit qa-maestro/run.env and push.
+on:
+  push:
+    branches: [qa/maestro]
+    paths:
+      - "qa-maestro/**"
+      - ".github/workflows/qa-maestro.yml"
+  workflow_dispatch:
+    inputs:
+      scenarios:
+        description: "Scenarios, separated by spaces (activity send-image team-memory connected-apps). Empty uses run.env."
+        type: string
+        default: ""
+      mobile_repo:
+        description: "seira-bot/seira-mobile or bryanggara/seira-mobile. Empty uses run.env."
+        type: string
+        default: ""
+      mobile_ref:
+        description: "Branch, tag or commit of the app. Empty uses run.env."
+        type: string
+        default: ""
+      server_ref:
+        description: "Branch, tag or commit of seira-bot/seira. Empty uses run.env."
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-maestro-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android:
+    name: Android emulator (API 35)
+    if: github.repository == 'bryanggara/seira-mobile'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      MAESTRO_VERSION: "2.13.0"
+      MAESTRO_SHA256: "ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff"
+      SYSTEM_IMAGE: "system-images;android-35;google_apis;x86_64"
+      MAESTRO_CLI_NO_ANALYTICS: "1"
+      MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: "true"
+      MAESTRO_DISABLE_UPDATE_CHECK: "true"
+    steps:
+      - name: Check out the QA harness
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: qa
+          persist-credentials: false
+
+      - name: Read the run settings
+        env:
+          IN_SCENARIOS: ${{ inputs.scenarios }}
+          IN_MOBILE_REPO: ${{ inputs.mobile_repo }}
+          IN_MOBILE_REF: ${{ inputs.mobile_ref }}
+          IN_SERVER_REF: ${{ inputs.server_ref }}
+        run: |
+          set -euo pipefail
+          declare -A cfg
+          while IFS='=' read -r key value; do
+            case "$key" in ''|'#'*) continue ;; esac
+            cfg["$key"]="$value"
+          done < qa/qa-maestro/run.env
+          SCENARIOS="${IN_SCENARIOS:-${cfg[SCENARIOS]:-activity}}"
+          MOBILE_REPO="${IN_MOBILE_REPO:-${cfg[MOBILE_REPO]:-seira-bot/seira-mobile}}"
+          MOBILE_REF="${IN_MOBILE_REF:-${cfg[MOBILE_REF]:-main}}"
+          SERVER_REF="${IN_SERVER_REF:-${cfg[SERVER_REF]:-main}}"
+          case "$MOBILE_REPO" in seira-bot/seira-mobile|bryanggara/seira-mobile) ;; *) echo "::error::MOBILE_REPO must be seira-bot/seira-mobile or bryanggara/seira-mobile"; exit 1 ;; esac
+          [[ "$SCENARIOS" =~ ^[a-z-]+( [a-z-]+)*$ ]] || { echo "::error::SCENARIOS: lowercase names separated by single spaces"; exit 1; }
+          [[ "$MOBILE_REF" =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "::error::MOBILE_REF has characters a ref cannot have"; exit 1; }
+          [[ "$SERVER_REF" =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "::error::SERVER_REF has characters a ref cannot have"; exit 1; }
+          {
+            echo "SCENARIOS=$SCENARIOS"
+            echo "MOBILE_REPO=$MOBILE_REPO"
+            echo "MOBILE_REF=$MOBILE_REF"
+            echo "SERVER_REF=$SERVER_REF"
+          } >> "$GITHUB_ENV"
+          {
+            echo "### Run settings"
+            echo "- App: \`$MOBILE_REPO@$MOBILE_REF\`"
+            echo "- Server: \`seira-bot/seira@$SERVER_REF\`"
+            echo "- Scenarios: \`$SCENARIOS\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check out the app
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.MOBILE_REPO }}
+          ref: ${{ env.MOBILE_REF }}
+          path: mobile
+          persist-credentials: false
+
+      - name: Check out the server
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: seira-bot/seira
+          ref: ${{ env.SERVER_REF }}
+          path: server
+          persist-credentials: false
+
+      - name: Record the commits under test
+        run: |
+          {
+            echo "- App commit: \`$(git -C mobile rev-parse HEAD)\`"
+            echo "- Server commit: \`$(git -C server rev-parse HEAD)\`"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+          cache-dependency-path: |
+            mobile/android/**/*.gradle.kts
+            mobile/android/gradle/wrapper/gradle-wrapper.properties
+
+      - name: Install the SDK platform, emulator and system image
+        run: |
+          set -euo pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            "platforms;android-37.0" "platform-tools" "emulator" "$SYSTEM_IMAGE" > /dev/null
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+
+      - name: Start the emulator (boots while the app builds)
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/qa-artifacts"
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
+            --name qa35 --package "$SYSTEM_IMAGE" --device pixel_6 --force
+          avd_home="${ANDROID_AVD_HOME:-${ANDROID_USER_HOME:-$HOME/.android}/avd}"
+          printf 'hw.ramSize=3072\ndisk.dataPartition.size=6G\nhw.keyboard=yes\n' >> "$avd_home/qa35.avd/config.ini"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd qa35 -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -camera-back none -camera-front none -accel on \
+            > "$GITHUB_WORKSPACE/qa-artifacts/emulator.log" 2>&1 &
+
+      - name: Build the debug app
+        working-directory: mobile/android
+        run: ./gradlew --no-daemon :app:assembleDebug
+
+      - uses: pnpm/action-setup@ff378ebe6b225b0680b81c1ad4498ae0d1d3a5e3 # v6.0.10
+        with:
+          package_json_file: server/package.json
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: server/pnpm-lock.yaml
+
+      - name: Install the server's dependencies
+        working-directory: server
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Maestro
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/maestro.zip" \
+            "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
+          echo "$MAESTRO_SHA256  $RUNNER_TEMP/maestro.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP/maestro-cli"
+          echo "$RUNNER_TEMP/maestro-cli/maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Wait for the emulator
+        run: |
+          set -euo pipefail
+          timeout 300 adb wait-for-device
+          for _ in $(seq 1 120); do
+            [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break
+            sleep 5
+          done
+          [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ] || { echo "::error::the emulator did not finish booting"; exit 1; }
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb shell input keyevent 82 || true
+          adb shell getprop ro.build.version.release | sed 's/^/Android /'
+
+      - name: Run the scenarios
+        env:
+          QA_DIR: ${{ github.workspace }}/qa/qa-maestro
+          SERVER_DIR: ${{ github.workspace }}/server
+          APK: ${{ github.workspace }}/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          OUT: ${{ github.workspace }}/qa-artifacts
+          APP_ID: bot.seira.companion
+        run: bash qa/qa-maestro/harness/run-android.sh
+
+      - name: Keep the evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: qa-android-${{ github.run_id }}-${{ github.run_attempt }}
+          path: qa-artifacts/
+          if-no-files-found: warn
+          retention-days: 14

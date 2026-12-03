@@ -1,0 +1,26 @@
+# Department memory from the drawer, admin session (candidate 2)
+# Source tip: seira-mobile 5e2a059. Selectors are visible text / contentDescription:
+# no testTagsAsResourceId in android/ (grep empty), so Compose testTags are NOT matchable by id.
+# Env: APP_ID (default bot.seira.companion), BOT_NAME (bot to open, see flows/README.md).
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible: "Open menu"          # android/app/src/main/kotlin/bot/seira/companion/ui/home/HomeTopBar.kt:61
+    timeout: 30000
+- tapOn: "Open menu"
+- extendedWaitUntil:
+    visible: "Department memory"  # android/app/src/main/kotlin/bot/seira/companion/ui/home/HomeDrawer.kt:163 (strings_shell.xml:20); row is not gated
+    timeout: 10000
+- takeScreenshot: admin-team-memory-01-drawer
+- scrollUntilVisible:
+    element: "Department memory"
+- tapOn: "Department memory"
+- extendedWaitUntil:
+    visible: "Add a note|Notes every bot reads|Couldn't load the notes\\."
+    timeout: 20000
+- assertNotVisible: "Couldn't load the notes."
+- assertVisible: "Add a note"                 # team_memory_add_label (strings_profile.xml:79), TeamMemoryScreen.kt:195
+- takeScreenshot: admin-team-memory-ok

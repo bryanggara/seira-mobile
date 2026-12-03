@@ -1,0 +1,40 @@
+# Activity tab, client session (D-30)
+# Source tip: seira-mobile 5e2a059. Selectors are visible text / contentDescription:
+# no testTagsAsResourceId in android/ (grep empty), so Compose testTags are NOT matchable by id.
+# Env: APP_ID (default bot.seira.companion), BOT_NAME (bot to open, see flows/README.md).
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible: "Open menu"          # android/app/src/main/kotlin/bot/seira/companion/ui/home/HomeTopBar.kt:61 (strings_shell.xml:3)
+    timeout: 30000
+- takeScreenshot: client-activity-01-home
+# Open the bot chat from the drawer/roster, then its name pill opens the profile (Activity is the default tab).
+- tapOn: "${BOT_NAME}"          # android/app/src/main/kotlin/bot/seira/companion/ui/TeamRail.kt:188-193 (contentDescription = label) or roster row
+- extendedWaitUntil:
+    visible: "Message ${BOT_NAME}"   # android/app/src/main/kotlin/bot/seira/companion/ui/ChatComposer.kt:380 (chat_composer_hint, strings_chat.xml:8)
+    timeout: 15000
+- tapOn:
+    text: "${BOT_NAME}"
+    index: 0                      # name pill, android/app/src/main/kotlin/bot/seira/companion/ui/ChatHeader.kt:189,252 -> ChatScreen.kt:1279-1280 onOpenOverview
+- extendedWaitUntil:
+    visible: "Activity"           # tab label, android/app/src/main/kotlin/bot/seira/companion/ui/profile/BotProfileScreen.kt:107 (strings_profile.xml:4)
+    timeout: 15000
+- tapOn: "Activity"
+- extendedWaitUntil:
+    visible: "Today"              # group title, android/app/src/main/kotlin/bot/seira/companion/ui/profile/ActivityTab.kt:70 (strings_profile.xml:7)
+    timeout: 15000
+# Expected on a chat-only (client) session: the activity request is rejected, so the error + retry show.
+- extendedWaitUntil:
+    visible: "Couldn't load the activity."   # profile_activity_failed (strings_profile.xml:9), shown at ActivityTab.kt:72
+    timeout: 20000
+- assertVisible: "Try again"    # retry link, android/app/src/main/kotlin/bot/seira/companion/ui/profile/ProfileComponents.kt:200-209 (strings.xml:276; NOT "Retry")
+- takeScreenshot: client-activity-error
+# Retry cannot succeed: same error stays.
+- tapOn: "Try again"
+- extendedWaitUntil:
+    visible: "Couldn't load the activity."
+    timeout: 20000
+- takeScreenshot: client-activity-error-after-retry

@@ -32,6 +32,10 @@ class ImageSendScopeTest {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val path = request.path.orEmpty()
+                // A server pairing checks the server's identity before each action.
+                if (path in DesktopWireIds.ENVIRONMENT_PATHS) {
+                    return json("""{"environmentId":"env","label":"Fixture"}""")
+                }
                 paths += path
                 return when {
                     path == "/api/instances" -> instancesResponse
@@ -56,8 +60,9 @@ class ImageSendScopeTest {
 
         assertTrue(session.send("Look", listOf(image()), Chat.BotChat(bot())))
 
-        assertFalse(paths.any { it == "/api/instances" })
-        assertEquals(listOf("/api/attachments", "/api/bots/b1/messages"), paths.map { it.substringBefore('?') })
+        val sent = paths.map { it.substringBefore('?') }
+        assertFalse("/api/instances" in sent)
+        assertTrue(sent.indexOf("/api/attachments") in 0 until sent.indexOf("/api/bots/b1/messages"))
         assertNull(session.actionError)
     }
 

@@ -129,6 +129,7 @@ internal fun HomeShell(navigator: CompanionNavigator, callsEnabled: Boolean = Bu
         allChatsSelected = navigator.homeTab == HomeTab.Chats && sectionFilter == null,
         inboxSelected = navigator.homeTab == HomeTab.Inbox,
         inboxCount = waiting,
+        canAdminister = connection?.canAdminister == true,
     )
 
     BackHandler(enabled = drawerOpen) { drawerOpen = false }

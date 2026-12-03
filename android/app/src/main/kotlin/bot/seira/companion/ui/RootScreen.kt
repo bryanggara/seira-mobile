@@ -373,7 +373,7 @@ private val BACK_PREVIEW_SHIFT = 24.dp
 private val BACK_PREVIEW_CORNER = 28.dp
 
 @Composable
-private fun PairedScreen(
+internal fun PairedScreen(
     resolution: NotificationTapCoordinator.Resolution?,
     bondGeneration: Int,
     onCommit: (NotificationTapCoordinator.Resolution, CompanionNavigator) -> Unit,
@@ -390,6 +390,10 @@ private fun PairedScreen(
             navigator.resetToRoster()
         }
     }
+
+    // The computer answers Connected apps and AI usage only for a session with the admin scope.
+    val connection by session.connection.collectAsState()
+    val canAdminister = connection?.canAdminister == true
 
     // Session already resolved the exact task; the coordinator records the
     // stack and consumes in one commit — keyed on generation so a superseded
@@ -444,8 +448,8 @@ private fun PairedScreen(
                 Destination.Search -> SearchScreen(onBack = navigator::pop, navigator = navigator)
                 Destination.Computers -> ComputersScreen(
                     onBack = navigator::pop,
-                    onOpenAiUsage = { navigator.push(Destination.AiUsage) },
-                    onOpenConnectedApps = { navigator.push(Destination.ConnectedApps) },
+                    onOpenAiUsage = { navigator.push(Destination.AiUsage) }.takeIf { canAdminister },
+                    onOpenConnectedApps = { navigator.push(Destination.ConnectedApps) }.takeIf { canAdminister },
                     onOpenBotScreen = { navigator.push(Destination.Computer(it)) },
                 )
                 is Destination.BotProfile -> BotProfileScreen(
@@ -464,8 +468,8 @@ private fun PairedScreen(
                 Destination.Settings -> SettingsScreen(
                     onBack = navigator::pop,
                     onOpenRoutines = { navigator.push(Destination.Routines) },
-                    onOpenConnectedApps = { navigator.push(Destination.ConnectedApps) },
-                    onOpenAiUsage = { navigator.push(Destination.AiUsage) },
+                    onOpenConnectedApps = { navigator.push(Destination.ConnectedApps) }.takeIf { canAdminister },
+                    onOpenAiUsage = { navigator.push(Destination.AiUsage) }.takeIf { canAdminister },
                     onOpenComputers = { navigator.push(Destination.Computers) },
                 )
                 Destination.Routines -> TasksRoutinesScreen(

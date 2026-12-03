@@ -7,6 +7,7 @@
     <string name="profile_activity_today">Today</string>
     <string name="profile_activity_today_empty">Nothing today.</string>
     <string name="profile_activity_failed">Couldn\'t load the activity.</string>
+    <string name="profile_activity_admin_only">Activity needs admin access on this pairing.</string>
     <string name="profile_activity_more">Show more</string>
     <string name="profile_outcome_ran">Ran</string>
     <string name="profile_outcome_allowed">Allowed</string>

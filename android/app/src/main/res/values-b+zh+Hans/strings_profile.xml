@@ -7,6 +7,7 @@
     <string name="profile_activity_today">今天</string>
     <string name="profile_activity_today_empty">今天没有内容。</string>
     <string name="profile_activity_failed">无法加载活动。</string>
+    <string name="profile_activity_admin_only">此配对需要管理员权限才能查看活动。</string>
     <string name="profile_activity_more">显示更多</string>
     <string name="profile_outcome_ran">已运行</string>
     <string name="profile_outcome_allowed">已允许</string>

@@ -39,6 +39,8 @@ private const val TODAY_SHOWN = 8
 internal fun ActivityTab(bot: Bot, onOpenChat: (ChatTarget) -> Unit) {
     val session = LocalCompanion.current.session
     val colors = Seira.colors
+    // The server answers the activity route only for an admin session.
+    val admin = session.canAdminister
     var rows by remember(bot.id) { mutableStateOf<List<ActivityRow>?>(null) }
     var failed by remember(bot.id) { mutableStateOf(false) }
     var attempt by remember(bot.id) { mutableStateOf(0) }
@@ -46,7 +48,8 @@ internal fun ActivityTab(bot: Bot, onOpenChat: (ChatTarget) -> Unit) {
     var showingThreads by remember(bot.id) { mutableStateOf(false) }
     var showAll by remember(bot.id) { mutableStateOf(false) }
 
-    LaunchedEffect(bot.id, attempt) {
+    LaunchedEffect(bot.id, attempt, admin) {
+        if (!admin) return@LaunchedEffect
         failed = false
         val loaded = session.botActivity(bot, limit = 100)
         rows = loaded
@@ -69,6 +72,7 @@ internal fun ActivityTab(bot: Bot, onOpenChat: (ChatTarget) -> Unit) {
     val today = rows?.let { ProfileActivityRules.today(it, LocalDate.now()) }
     ProfileGroup(title = stringResource(R.string.profile_activity_today)) {
         when {
+            !admin -> ProfileNotice(stringResource(R.string.profile_activity_admin_only))
             failed -> ProfileNotice(stringResource(R.string.profile_activity_failed), retry = { attempt++ })
             today == null -> ProfileLoading()
             today.isEmpty() -> ProfileNotice(stringResource(R.string.profile_activity_today_empty))

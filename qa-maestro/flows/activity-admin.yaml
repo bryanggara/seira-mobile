@@ -14,11 +14,9 @@ appId: ${APP_ID}
 # Open the bot chat from the drawer/roster, then its name pill opens the profile (Activity is the default tab).
 - tapOn: "${BOT_NAME}"          # android/app/src/main/kotlin/bot/seira/companion/ui/TeamRail.kt:188-193 (contentDescription = label) or roster row
 - extendedWaitUntil:
-    visible: "Message ${BOT_NAME}"   # android/app/src/main/kotlin/bot/seira/companion/ui/ChatComposer.kt:380 (chat_composer_hint, strings_chat.xml:8)
+    visible: "Talk with ${BOT_NAME}"   # chat is open; composer round button, ChatComposer.kt:535 (chat_composer_talk, strings_chat.xml:9). The "Message <bot>" hint is NOT in the a11y tree (ChatComposer.kt:380-390 draws it as plain text on an empty EditText)
     timeout: 15000
-- tapOn:
-    text: "${BOT_NAME}"
-    index: 0                      # name pill, android/app/src/main/kotlin/bot/seira/companion/ui/ChatHeader.kt:189,252 -> ChatScreen.kt:1279-1280 onOpenOverview
+- tapOn: "Open ${BOT_NAME}"      # name pill, contentDescription = chat2_open_bot "Open %1$s" (ChatHeader.kt:240, clearAndSetSemantics at ChatHeader.kt:249-252) -> onOpenOverview ChatScreen.kt:1279-1280
 - extendedWaitUntil:
     visible: "Activity"           # tab label, android/app/src/main/kotlin/bot/seira/companion/ui/profile/BotProfileScreen.kt:107 (strings_profile.xml:4)
     timeout: 15000

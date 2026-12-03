@@ -14,7 +14,7 @@ appId: ${APP_ID}
     timeout: 30000
 - tapOn: "${BOT_NAME}"           # android/app/src/main/kotlin/bot/seira/companion/ui/TeamRail.kt:188-193
 - extendedWaitUntil:
-    visible: "Message ${BOT_NAME}"   # android/app/src/main/kotlin/bot/seira/companion/ui/ChatComposer.kt:380
+    visible: "Talk with ${BOT_NAME}"   # chat is open; ChatComposer.kt:535 (strings_chat.xml:9). "Message <bot>" hint is not in the a11y tree
     timeout: 15000
 - takeScreenshot: admin-send-image-01-chat
 - tapOn: "More"                   # plus button, android/app/src/main/kotlin/bot/seira/companion/ui/ChatComposer.kt:403 (mobile_more_4bab2d8f, strings.xml:564)
@@ -31,7 +31,9 @@ appId: ${APP_ID}
       visible: "Add"
     commands:
       - tapOn: "Add"
-- tapOn: "Message ${BOT_NAME}"
+# Focus the input: the empty EditText has no text/hint in the a11y tree (QA run #3 hierarchy: bounds [200,2116][643,2242] of 1080x2400), so tap by relative point.
+- tapOn:
+    point: "40%,91%"
 - inputText: "image test"
 - takeScreenshot: admin-send-image-03-attached
 - tapOn: "Send"                   # android/app/src/main/kotlin/bot/seira/companion/ui/ChatComposer.kt:538 (strings.xml:241)

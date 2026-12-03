@@ -31,7 +31,7 @@ Run the client flows on the client-paired state and the admin flows on the admin
    - **client**: session with scope `client` only (chat).
    - **admin**: session with scope `admin` + `client`.
    The server default-denies routes outside `CLIENT_ALLOW` (`server/request-auth.ts:370-600`, `requiredScope` ~602), which is what the client flows rely on.
-3. At least **one bot** exists, with an ASCII name without spaces ideally, passed as `BOT_NAME`. It must be visible on the home roster/team rail so `tapOn: "${BOT_NAME}"` finds it (`TeamRail.kt:188-193`). Tapping the bot name again in the chat header opens its profile.
+3. At least **one bot** exists, with an ASCII name without spaces ideally, passed as `BOT_NAME`. It must be visible on the home roster/team rail so `tapOn: "${BOT_NAME}"` finds it (`TeamRail.kt:188-193`). Chat-open check is `Talk with <bot>` and the header name pill is `Open <bot>` (`ChatHeader.kt:240`); the "Message <bot>" hint is not in the accessibility tree.
 4. The local server has **no LLM key**. Flows never wait for a model reply. Image-send admin flow only asserts the absence of the scope error.
 5. Emulator has the Google photo picker available (API 33+; plan says API 35). `addMedia` places the PNG in the gallery before the picker opens.
 6. The app UI language is English (selectors are English text).
@@ -53,7 +53,8 @@ Run the client flows on the client-paired state and the admin flows on the admin
 | "Open menu" | `kotlin/bot/seira/companion/ui/home/HomeTopBar.kt:61`, `res/values/strings_shell.xml:3` |
 | "Department memory" | `ui/home/HomeDrawer.kt:163`, `strings_shell.xml:20` |
 | "Connected apps" | `ui/home/HomeDrawer.kt:175`, `strings_settings.xml:21` |
-| "Message <bot>" | `ui/ChatComposer.kt:380`, `strings_chat.xml:8` |
+| "Talk with <bot>" | `ui/ChatComposer.kt:535`, `strings_chat.xml:9` |
+| "Open <bot>" (name pill) | `ui/ChatHeader.kt:240`, `strings_chat2.xml:5` |
 | "More" (plus button) | `ui/ChatComposer.kt:403`, `strings.xml:564` |
 | "Photos" | `ui/ChatPlusSheet.kt:270`, `strings_chat.xml:15` |
 | "Send" | `ui/ChatComposer.kt:538`, `strings.xml:241` |

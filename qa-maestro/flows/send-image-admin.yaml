@@ -19,12 +19,28 @@ appId: ${APP_ID}
 - takeScreenshot: admin-send-image-01-chat
 - tapOn: "More"                   # plus button, android/app/src/main/kotlin/bot/seira/companion/ui/ChatComposer.kt:403 (mobile_more_4bab2d8f, strings.xml:564)
 - tapOn: "Photos"                 # android/app/src/main/kotlin/bot/seira/companion/ui/ChatPlusSheet.kt:270 (strings_chat.xml:15); launches PickVisualMedia.ImageOnly, ChatScreen.kt:849-853
-# System photo picker (not our code, selectors UNVERIFIED): pick the first image in the grid.
+# System photo picker (not our code). Run #6 admin: on a fresh picker the cloud-media banner (BannerController, logcat: provider Google Photos, last provider null)
+# sits above the grid, so the fixed point 20%,30% hit it and opened the system "Cloud media app" page. Dismiss the banner first, then pick the thumbnail by id.
+# UNVERIFIED: banner button text "Dismiss" and thumbnail id icon_thumbnail are from AOSP PhotoPicker, not captured in any hierarchy yet.
 - extendedWaitUntil:
     visible: "Photos|Recent|Add"
     timeout: 15000
+- runFlow:
+    when:
+      visible: "Dismiss"
+    commands:
+      - tapOn: "Dismiss"
 - tapOn:
-    point: "20%,30%"
+    id: "com.google.android.providers.media.module:id/icon_thumbnail"
+    index: 0
+    optional: true
+# Fallback only when the id did not select anything (no "Add (1)" button yet): old fixed point.
+- runFlow:
+    when:
+      notVisible: "Add \\(.*"
+    commands:
+      - tapOn:
+          point: "20%,30%"
 - takeScreenshot: admin-send-image-02-picker
 # The picker button reads "Add (1)" once a photo is checked; Maestro matches the whole text as a regex, so a bare "Add" never matched.
 - extendedWaitUntil:

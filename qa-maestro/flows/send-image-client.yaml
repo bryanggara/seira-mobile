@@ -26,17 +26,22 @@ appId: ${APP_ID}
 - tapOn:
     point: "20%,30%"
 - takeScreenshot: client-send-image-02-picker
-- runFlow:
-    when:
-      visible: "Add"
-    commands:
-      - tapOn: "Add"
+# The picker button reads "Add (1)" once a photo is checked; Maestro matches the whole text as a regex, so a bare "Add" never matched.
+- extendedWaitUntil:
+    visible: "Add.*"
+    timeout: 10000
+- tapOn: "Add.*"
+# Back in chat the attachment chip sits above the composer; its remove button is "Remove <file name>" (ChatComposer.kt:339-352, ComposerAttachments.kt:267, strings.xml:208).
+# Not "Talk with <bot>": with an attachment the round button turns into Send (ChatComposer.kt:525-538).
+- extendedWaitUntil:
+    visible: "Remove .*"
+    timeout: 15000
 # Focus the input: the empty EditText has no text/hint in the a11y tree (QA run #3 hierarchy: bounds [200,2116][643,2242] of 1080x2400), so tap by relative point.
 - tapOn:
     point: "40%,91%"
 - inputText: "image test"
 - takeScreenshot: client-send-image-03-attached
-- tapOn: "Send"                   # android/app/src/main/kotlin/bot/seira/companion/ui/ChatComposer.kt:538 (strings.xml:241)
+- tapOn: "Send"                   # round button is Send once there is text or an attachment (contentDescription, not visible text): android/app/src/main/kotlin/bot/seira/companion/ui/ChatComposer.kt:534-538 (strings.xml:241)
 # Expected (candidate 1): pre-check GET /api/instances answers 403, Session.kt:1777-1786 only handles 404,
 # so the raw server error is shown and nothing is sent.
 - extendedWaitUntil:

@@ -21,17 +21,33 @@ appId: ${APP_ID}
     visible: "Activity"           # tab label, android/app/src/main/kotlin/bot/seira/companion/ui/profile/BotProfileScreen.kt:107 (strings_profile.xml:4)
     timeout: 15000
 - tapOn: "Activity"
+# Run #4 (47027244727): the 403 also opens the global error dialog ("Something went wrong" + the server text, button "OK"),
+# because Session.botActivity goes through mutateTask (Session.kt:2961). It covers the tab, so handle it before the tab text.
+- extendedWaitUntil:
+    visible: ".*lacks the admin scope.*"   # server body of the 403
+    timeout: 20000
+- assertVisible:
+    text: "Something went wrong"
+    optional: true
+- takeScreenshot: client-activity-dialog
+- tapOn: "OK"
+# With the dialog dismissed the tab is readable: inline error + retry.
 - extendedWaitUntil:
     visible: "Today"              # group title, android/app/src/main/kotlin/bot/seira/companion/ui/profile/ActivityTab.kt:70 (strings_profile.xml:7)
     timeout: 15000
-# Expected on a chat-only (client) session: the activity request is rejected, so the error + retry show.
 - extendedWaitUntil:
     visible: "Couldn't load the activity."   # profile_activity_failed (strings_profile.xml:9), shown at ActivityTab.kt:72
     timeout: 20000
-- assertVisible: "Try again"    # retry link, android/app/src/main/kotlin/bot/seira/companion/ui/profile/ProfileComponents.kt:200-209 (strings.xml:276; NOT "Retry")
+- assertVisible: "Try again"    # retry link, android/app/src/main/kotlin/bot/seira/companion/ui/profile/ProfileComponents.kt:200-209 (NOT "Retry")
 - takeScreenshot: client-activity-error
-# Retry cannot succeed: same error stays.
+# Retry cannot succeed: the same error stays, and the dialog may open again.
 - tapOn: "Try again"
+- runFlow:
+    when:
+      visible: ".*lacks the admin scope.*"
+    commands:
+      - takeScreenshot: client-activity-dialog-after-retry
+      - tapOn: "OK"
 - extendedWaitUntil:
     visible: "Couldn't load the activity."
     timeout: 20000

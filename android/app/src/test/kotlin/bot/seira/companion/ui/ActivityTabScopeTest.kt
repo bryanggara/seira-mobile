@@ -134,7 +134,7 @@ class ActivityTabScopeTest {
     @Test
     fun anAdminPairingLoadsTheActivity() {
         show(listOf("admin", "client"))
-        compose.waitFor { count("Searched the web") > 0 }
+        compose.waitFor { count("Searched the web") > 0 && count("Nightly") > 0 }
         assertEquals(0, count("Activity needs admin access on this pairing."))
         assertEquals(1, activityRequests.size)
         compose.onNodeWithText("Nightly").assertIsDisplayed()

@@ -18,11 +18,11 @@ appId: ${APP_ID}
 - scrollUntilVisible:
     element: "Department memory"
 - tapOn: "Department memory"
+# The forbidden dialog (admin scope) opens on top of the screen and hides it (verified in run #8):
+# wait for either the dialog or the screen, dismiss the dialog, then assert the screen text.
 - extendedWaitUntil:
-    visible: "Add a note|Notes every bot reads|Couldn't load the notes\\."
+    visible: "Something went wrong|Add a note|Notes every bot reads|Couldn't load the notes\\."
     timeout: 20000
-# If the global error dialog also opens (proven pattern from the Activity flow, run #4), dismiss it so the screen text is readable.
-# UNVERIFIED: whether this screen raises the dialog at all; the step is a no-op when it does not.
 - runFlow:
     when:
       visible: "Something went wrong"

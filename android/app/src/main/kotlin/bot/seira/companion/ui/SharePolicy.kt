@@ -166,7 +166,8 @@ object SharePolicy {
         }
     }
 
-    fun destinations(fleet: Fleet, imageCapableInstances: Set<String>): List<ShareDestination> {
+    /** Null [imageCapableInstances] is unknown: no destination is refused for an image. */
+    fun destinations(fleet: Fleet, imageCapableInstances: Set<String>?): List<ShareDestination> {
         val botById = fleet.bots.associateBy(Bot::id)
         val bots = fleet.bots.filter { it.hidden != true }.map { bot ->
             val task = bot.tasks?.firstOrNull { it.threadId == bot.threadId }?.title
@@ -176,7 +177,8 @@ object SharePolicy {
                 subtitle = task?.let { "Bot · $it" } ?: "Bot",
                 kind = ShareDestination.Kind.BOT,
                 latestActivity = bot.messages?.maxOfOrNull { it.at } ?: bot.createdAt,
-                supportsImages = bot.modelSelection.instanceId in imageCapableInstances,
+                supportsImages = imageCapableInstances == null ||
+                    bot.modelSelection.instanceId in imageCapableInstances,
                 destination = MessageDestination.Bot(bot.id, bot.threadId),
             )
         }
@@ -188,7 +190,8 @@ object SharePolicy {
                 subtitle = task?.let { "Channel · $it" } ?: "Channel",
                 kind = ShareDestination.Kind.CHANNEL,
                 latestActivity = room.messages?.maxOfOrNull { it.at } ?: room.createdAt,
-                supportsImages = roomSupportsImages(room, botById, imageCapableInstances),
+                supportsImages = imageCapableInstances == null ||
+                    roomSupportsImages(room, botById, imageCapableInstances),
                 destination = MessageDestination.Room(room.id, room.threadId),
             )
         }

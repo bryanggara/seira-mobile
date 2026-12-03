@@ -439,6 +439,21 @@ class CompanionClient(
         .filter { it.capabilities?.images == true }
         .mapTo(mutableSetOf(), Instance::instanceId)
 
+    /**
+     * The image-capable instances, or null when this pairing may not read them.
+     * The server lists instances only to an admin session and answers 403 to
+     * any other; it accepts an image for every engine, so null means the server
+     * decides. A 404 still throws: that computer predates image support.
+     */
+    suspend fun imageCapableInstanceIdsIfVisible(): Set<String>? {
+        if (!connection.canAdminister) return null
+        return try {
+            imageCapableInstanceIds()
+        } catch (error: APIError.Status) {
+            if (error.code == 403) null else throw error
+        }
+    }
+
     suspend fun limitResetContinue(botId: String, threadId: String) {
         sendUnit(makeRequest(
             "POST",

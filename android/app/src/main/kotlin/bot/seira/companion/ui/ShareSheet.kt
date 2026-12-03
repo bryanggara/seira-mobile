@@ -148,7 +148,7 @@ private fun ShareSheetContent(
         val fleet = session.withPairedShareClient(connection.id) { client -> client.fleet(1) }
         val imageIds = if (preview.imageCount > 0) {
             try {
-                session.withPairedShareClient(connection.id) { it.imageCapableInstanceIds() }
+                session.withPairedShareClient(connection.id) { it.imageCapableInstanceIdsIfVisible() }
             } catch (error: Throwable) {
                 if (SharePolicy.isImageSupportUnavailable(error)) {
                     throw ShareLoadException(SharePolicy.imageSupportUnavailable())

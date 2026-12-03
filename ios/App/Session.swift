@@ -1713,14 +1713,14 @@ final class Session: ObservableObject {
             }
 
             if attachments.contains(where: { $0.kind == .image }) {
-                let capable: Set<String>
+                let capable: Set<String>?
                 do {
-                    capable = try await client.imageCapableInstanceIDs()
+                    capable = try await client.imageCapableInstanceIDsIfVisible()
                 } catch APIError.status(code: 404, message: _) {
                     actionError = "Update Seira on this computer before sending images."
                     return false
                 }
-                guard imageSupported(by: chat, capableInstances: capable) else {
+                if let capable, !imageSupported(by: chat, capableInstances: capable) {
                     actionError = imageCompatibilityMessage(for: chat)
                     return false
                 }

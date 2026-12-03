@@ -22,4 +22,12 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: ".*admin scope.*"
     timeout: 20000
+# If the global error dialog also opens (proven pattern from the Activity flow, run #4), dismiss it so the screen text is readable.
+# UNVERIFIED: whether this screen raises the dialog at all; the step is a no-op when it does not.
+- runFlow:
+    when:
+      visible: "Something went wrong"
+    commands:
+      - takeScreenshot: client-connected-apps-dialog
+      - tapOn: "OK"
 - takeScreenshot: client-connected-apps-error

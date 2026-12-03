@@ -21,6 +21,14 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: "Add a note|Notes every bot reads|Couldn't load the notes\\."
     timeout: 20000
+# If the global error dialog also opens (proven pattern from the Activity flow, run #4), dismiss it so the screen text is readable.
+# UNVERIFIED: whether this screen raises the dialog at all; the step is a no-op when it does not.
+- runFlow:
+    when:
+      visible: "Something went wrong"
+    commands:
+      - takeScreenshot: client-team-memory-dialog
+      - tapOn: "OK"
 - assertVisible: "Couldn't load the notes."   # team_memory_failed (strings_profile.xml:78), android/app/src/main/kotlin/bot/seira/companion/ui/team/TeamMemoryScreen.kt:160
 - assertVisible: "Try again"                  # retry, ProfileComponents.kt:200-209 (cannot succeed)
 - takeScreenshot: client-team-memory-error

@@ -60,9 +60,29 @@ mint_code() {
     --data "{\"scopes\":$1,\"label\":\"QA $2\",\"ttlMs\":600000}" | jq -r '.code // empty'
 }
 
-newest_session_scopes() {
-  curl -sf -H "origin: $URL" "$URL/api/auth/sessions" \
-    | jq -c '[.sessions[] | select(.token == true)] | sort_by(.createdAt) | last | {label, scopes}'
+# Every session id on the server, as a JSON array. Fails when the list cannot be read.
+session_ids() {
+  local body
+  body="$(curl -sf -H "origin: $URL" "$URL/api/auth/sessions")" || return 1
+  jq -ce '[.sessions[].id]' <<< "$body"
+}
+
+# The one session whose id is not in the JSON array $1: the session a pairing just opened. The app may rename it,
+# and a paired app session is an ordinary session (not a token), so only the id tells it apart. Prints
+# {id, label, scopes, createdAt}; fails with a message on stderr when there is no new session or more than one.
+new_session_since() {
+  local before="$1" body fresh count
+  body="$(curl -sf -H "origin: $URL" "$URL/api/auth/sessions")" \
+    || { echo "could not read /api/auth/sessions after pairing" >&2; return 1; }
+  fresh="$(jq -c --argjson before "$before" \
+    '[.sessions[] | select(.id as $id | $before | index($id) | not) | {id, label, scopes, createdAt}]' <<< "$body")" \
+    || { echo "could not parse /api/auth/sessions after pairing" >&2; return 1; }
+  count="$(jq 'length' <<< "$fresh")"
+  if [ "$count" != 1 ]; then
+    echo "expected exactly one new session after pairing, found $count: $fresh" >&2
+    return 1
+  fi
+  jq -c '.[0]' <<< "$fresh"
 }
 
 # --- Device ---------------------------------------------------------------------------------------------------------
@@ -103,6 +123,15 @@ run_flow() {
 run_scope() {
   local scope="$1" scopes_json="$2"
   log "pairing a $scope session"
+  mkdir -p "$OUT/runs/$scope/pair"
+  # Read again for each scope, so the admin pairing (after the client one) sees only its own session as new.
+  local before
+  if ! before="$(session_ids)"; then
+    result "$scope" pair FAIL "could not list sessions before pairing"; failures=$((failures + 1))
+    for scenario in $SCENARIOS; do result "$scope" "$scenario" SKIP "not paired"; done
+    return
+  fi
+  echo "$before" > "$OUT/runs/$scope/pair/sessions-before.json"
   local code
   code="$(mint_code "$scopes_json" "$scope")"
   if [ -z "$code" ]; then
@@ -115,12 +144,18 @@ run_scope() {
     return
   fi
   local session
-  session="$(newest_session_scopes)"
+  if ! session="$(new_session_since "$before" 2> "$OUT/runs/$scope/pair/session.err")"; then
+    result "$scope" pair FAIL "$(cat "$OUT/runs/$scope/pair/session.err")"; failures=$((failures + 1))
+    for scenario in $SCENARIOS; do result "$scope" "$scenario" SKIP "not paired"; done
+    return
+  fi
   echo "$session" > "$OUT/runs/$scope/pair/session.json"
   local want
   want="$(jq -c 'sort' <<< "$scopes_json")"
   if [ "$(jq -c '.scopes | sort' <<< "$session")" != "$want" ]; then
-    result "$scope" pair FAIL "server session scopes $session, wanted $want"; failures=$((failures + 1)); return
+    result "$scope" pair FAIL "server session scopes $session, wanted $want"; failures=$((failures + 1))
+    for scenario in $SCENARIOS; do result "$scope" "$scenario" SKIP "wrong scopes"; done
+    return
   fi
   result "$scope" pair PASS "server session scopes $(jq -c .scopes <<< "$session")"
 

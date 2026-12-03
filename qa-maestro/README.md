@@ -23,9 +23,9 @@ pull request to `seira-bot/seira-mobile`. Fix branches are cut from
    The code comes from `POST /api/auth/pairing` on the runner's loopback (the
    owner on a headless server). `harness/pair-android.yaml` types
    `10.0.2.2:PORT` and the code into the app's own "Or enter the address"
-   form. After each pairing, `GET /api/auth/sessions` must show the newest
-   session with exactly those scopes, or the scenarios for that session do
-   not run.
+   form. The harness lists the session ids from `GET /api/auth/sessions`
+   before each pairing; afterwards exactly one new id must appear, with
+   exactly those scopes, or the scenarios for that session do not run.
 5. For each scenario in `SCENARIOS`, runs `flows/<scenario>-client.yaml` on
    the client pairing and `flows/<scenario>-admin.yaml` on the admin pairing.
 
@@ -59,7 +59,7 @@ days) holds:
 | Path | Contents |
 | --- | --- |
 | `summary.md`, `results.tsv` | The same table |
-| `runs/<session>/pair/` | The pairing: screenshots, `session.json` (label and scopes the server holds) |
+| `runs/<session>/pair/` | The pairing: screenshots, `sessions-before.json` (ids before pairing), `session.json` (id, label, scopes, createdAt of the new session) |
 | `runs/<session>/<scenario>/` | Maestro screenshots, `screen.mp4`, `logcat.txt`, `maestro.log`, `report.xml`, `debug/` |
 | `server/` | `launch.json`, `server.log`, `bots.json` |
 | `emulator.log`, `install.log` | Device setup |

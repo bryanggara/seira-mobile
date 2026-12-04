@@ -1,14 +1,11 @@
 // The language the app draws itself in.
 //
-// English is the source catalog: every key in `Localizable.xcstrings` *is* the
-// English literal from the Swift, so a key a translation omits falls back to
-// copy that reads correctly rather than to a key name. That fallback is a
-// safety net, not the contract: unlike the renderer, the app ships every key
-// in every language, and `scripts/ios-strings.test.mjs` reads the cases below
-// and fails on a key one of them lacks (see `docs/localization.md`).
+// Each key in `Localizable.xcstrings` is the English literal from the Swift.
+// When a translation lacks a key, the app shows that English text, not a key
+// name. This fallback is only a safety net: every language ships every key.
+// A test reads the cases below and fails when one of them lacks a key.
 //
-// Adding a language is one case here and one complete column in the catalog.
-// Nothing else in the app has to know.
+// To add a language, add one case here and one complete column in the catalog.
 import Foundation
 import SwiftUI
 

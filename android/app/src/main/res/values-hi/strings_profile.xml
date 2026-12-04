@@ -7,6 +7,7 @@
     <string name="profile_activity_today">आज</string>
     <string name="profile_activity_today_empty">आज कुछ नहीं।</string>
     <string name="profile_activity_failed">गतिविधि लोड नहीं हो सकी।</string>
+    <string name="profile_activity_admin_only">गतिविधि देखने के लिए इस जोड़ी को एडमिन पहुँच चाहिए।</string>
     <string name="profile_activity_more">और दिखाएँ</string>
     <string name="profile_outcome_ran">चला</string>
     <string name="profile_outcome_allowed">अनुमति मिली</string>

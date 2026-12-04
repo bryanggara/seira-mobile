@@ -1,0 +1,4 @@
+Daftar thread kembali muat di layar ponsel. Setiap thread menampilkan judulnya, dan aksinya ada di satu menu.
+Inbox menampilkan keputusan sebagai tumpukan kartu. Geser kartu approval, lalu konfirmasi jawabannya. "Not now" memindahkan kartu ke belakang.
+Intro baru dengan empat halaman menyambutmu saat app pertama dibuka.
+Meter Context tetap pada ukurannya, dan dikte tidak lagi mengulang kata.

@@ -1,0 +1,4 @@
+The threads list fits a phone again. Each thread shows its title, and its actions are in one menu.
+The Inbox shows decisions as a stack of cards. Swipe an approval, then confirm the answer. "Not now" moves a card to the back.
+A new four-page intro welcomes you on the first launch.
+The Context meter keeps its size, and dictation no longer repeats words.

@@ -32,6 +32,19 @@ class SharePolicyTest {
     }
 
     @Test
+    fun unknownImageSupportRefusesNoDestinationForAnImage() {
+        val text = bot("text").copy(modelSelection = ModelSelection("text", "t"))
+        val room = room("room-1").copy(memberIds = listOf("text", "gone"))
+        val destinations = SharePolicy.destinations(Fleet(listOf(text), listOf(room)), null)
+        assertTrue(destinations.all { it.supportsImages })
+        val preview = SharePolicy.SharePreview(imageCount = 1, attachmentNames = listOf("photo.png"))
+        destinations.forEach { destination ->
+            assertNull(SharePolicy.imageCompatibilityMessage(preview, destination))
+            assertTrue(SharePolicy.canSend(true, preview, destination, ""))
+        }
+    }
+
+    @Test
     fun destinationsPreferRecentActivityThenName() {
         val older = bot("zeta").copy(
             createdAt = 1.0,

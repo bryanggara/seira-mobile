@@ -433,16 +433,14 @@ final class ShareViewModel: ObservableObject {
             connection: selectedConnection,
             token: pairedToken
         )
-        let imageCapableInstances: Set<String>
+        let imageCapableInstances: Set<String>?
         if preview.imageCount > 0 {
             do {
                 imageCapableInstances = try await withFailover { client in
-                    try await client.imageCapableInstanceIDs()
+                    try await client.imageCapableInstanceIDsIfVisible()
                 }
-            } catch APIError.status(let code, _) where code == 404 || code == 403 {
-                // 404: a harness from before the capability existed. 403: a
-                // server session without the admin scope, which may not read
-                // the instance list at all. Neither can say where images go.
+            } catch APIError.status(code: 404, message: _) {
+                // A harness from before the capability existed.
                 throw ShareExtensionError.imageSupportUnavailable
             }
         } else {
@@ -642,9 +640,10 @@ final class ShareViewModel: ObservableObject {
         "share.last-destination.\(connectionID)"
     }
 
+    /// A nil `imageCapableInstances` is unknown: no destination is refused for an image.
     private static func destinations(
         from fleet: Fleet,
-        imageCapableInstances: Set<String>
+        imageCapableInstances: Set<String>?
     ) -> [ShareDestination] {
         let botByID = Dictionary(uniqueKeysWithValues: fleet.bots.map { ($0.id, $0) })
         let bots = fleet.bots
@@ -657,7 +656,7 @@ final class ShareViewModel: ObservableObject {
                     subtitle: task.map { "Bot · \($0)" } ?? "Bot",
                     kind: .bot,
                     latestActivity: bot.messages?.map(\.at).max() ?? bot.createdAt,
-                    supportsImages: imageCapableInstances.contains(bot.modelSelection.instanceId)
+                    supportsImages: imageCapableInstances?.contains(bot.modelSelection.instanceId) ?? true
                 )
             }
         let channels = fleet.groups.map { room in
@@ -668,19 +667,33 @@ final class ShareViewModel: ObservableObject {
                 subtitle: task.map { "Channel · \($0)" } ?? "Channel",
                 kind: .channel,
                 latestActivity: room.messages?.map(\.at).max() ?? room.createdAt,
-                // The share extension has no mention editor. Requiring every
-                // possible member avoids sending an image to a text-only bot
-                // when channel routing changes based on shared text.
-                supportsImages: !room.memberIds.isEmpty && room.memberIds.allSatisfy { id in
-                    guard let bot = botByID[id] else { return false }
-                    return imageCapableInstances.contains(bot.modelSelection.instanceId)
-                }
+                supportsImages: roomSupportsImages(
+                    room,
+                    botByID: botByID,
+                    imageCapableInstances: imageCapableInstances
+                )
             )
         }
         return (bots + channels).sorted {
             $0.latestActivity == $1.latestActivity
                 ? $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
                 : $0.latestActivity > $1.latestActivity
+        }
+    }
+
+    private static func roomSupportsImages(
+        _ room: Room,
+        botByID: [String: Bot],
+        imageCapableInstances: Set<String>?
+    ) -> Bool {
+        guard let imageCapableInstances else { return true }
+        // The share extension has no mention editor. Requiring every
+        // possible member avoids sending an image to a text-only bot
+        // when channel routing changes based on shared text.
+        guard !room.memberIds.isEmpty else { return false }
+        return room.memberIds.allSatisfy { id in
+            guard let bot = botByID[id] else { return false }
+            return imageCapableInstances.contains(bot.modelSelection.instanceId)
         }
     }
 

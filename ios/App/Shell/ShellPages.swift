@@ -92,12 +92,14 @@ struct DepartmentMemoryPage: View {
 
     var body: some View {
         List {
-            NavigationLink { TeamMemoryView(section: "") } label: {
-                Label("General", systemImage: "tray.full")
-            }
-            ForEach(session.state.sidebarSections) { section in
-                NavigationLink { TeamMemoryView(section: section.name) } label: {
-                    Label { Text(verbatim: section.name) } icon: { Image(systemName: "folder") }
+            if session.canAdminister {
+                NavigationLink { TeamMemoryView(section: "") } label: {
+                    Label("General", systemImage: "tray.full")
+                }
+                ForEach(session.state.sidebarSections) { section in
+                    NavigationLink { TeamMemoryView(section: section.name) } label: {
+                        Label { Text(verbatim: section.name) } icon: { Image(systemName: "folder") }
+                    }
                 }
             }
         }

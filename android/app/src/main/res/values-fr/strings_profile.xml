@@ -7,6 +7,7 @@
     <string name="profile_activity_today">Aujourd’hui</string>
     <string name="profile_activity_today_empty">Rien aujourd’hui.</string>
     <string name="profile_activity_failed">Impossible de charger l’activité.</string>
+    <string name="profile_activity_admin_only">L’activité nécessite un accès administrateur sur cette association.</string>
     <string name="profile_activity_more">Afficher plus</string>
     <string name="profile_outcome_ran">Exécuté</string>
     <string name="profile_outcome_allowed">Autorisé</string>

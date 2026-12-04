@@ -7,6 +7,7 @@
     <string name="profile_activity_today">今日</string>
     <string name="profile_activity_today_empty">今日は何もありません。</string>
     <string name="profile_activity_failed">アクティビティを読み込めませんでした。</string>
+    <string name="profile_activity_admin_only">アクティビティを表示するには、このペアリングに管理者アクセスが必要です。</string>
     <string name="profile_activity_more">さらに表示</string>
     <string name="profile_outcome_ran">実行済み</string>
     <string name="profile_outcome_allowed">許可済み</string>

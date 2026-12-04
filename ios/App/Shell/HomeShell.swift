@@ -250,6 +250,7 @@ private struct HomeTabLensGlass: ViewModifier {
 }
 
 struct HomeDrawer: View {
+    @EnvironmentObject private var session: Session
     let name: String
     let close: () -> Void
     let select: (HomeRoute) -> Void
@@ -271,7 +272,9 @@ struct HomeDrawer: View {
             .padding(.bottom, 16)
 
             item("Team map", symbol: "point.3.connected.trianglepath.dotted", route: .teamMap)
-            item("Department memory", symbol: "brain", route: .departmentMemory)
+            if session.canAdminister {
+                item("Department memory", symbol: "brain", route: .departmentMemory)
+            }
             item("Computers", symbol: "desktopcomputer", route: .computers)
             item("Bot profiles", symbol: "person.crop.square", route: .botProfiles)
             item("Settings", symbol: "gearshape", route: .settings)

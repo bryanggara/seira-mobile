@@ -1150,6 +1150,20 @@ public struct CompanionClient: Sendable {
         })
     }
 
+    /// The image-capable instances, or nil when this pairing may not read
+    /// them. The server lists instances only to an admin session and answers
+    /// 403 to any other; it accepts an image for every engine, so nil means
+    /// the server decides. A 404 still throws: that computer predates image
+    /// support.
+    public func imageCapableInstanceIDsIfVisible() async throws -> Set<String>? {
+        guard connection.canAdminister else { return nil }
+        do {
+            return try await imageCapableInstanceIDs()
+        } catch APIError.status(code: 403, message: _) {
+            return nil
+        }
+    }
+
     public func config() async throws -> ConfigStatus {
         try await send(try makeRequest("GET", "/api/config"), as: ConfigStatus.self)
     }

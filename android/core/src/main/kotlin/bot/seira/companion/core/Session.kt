@@ -1777,13 +1777,13 @@ class Session(
             }
             if (attachments.any { it.kind == PendingMessageAttachment.Kind.IMAGE }) {
                 val capable = try {
-                    activeClient.imageCapableInstanceIds()
+                    activeClient.imageCapableInstanceIdsIfVisible()
                 } catch (error: APIError.Status) {
                     if (error.code != 404) throw error
                     binding.reportError("Update Seira on this computer before sending images.")
                     return false
                 }
-                if (!imageSupported(to, capable)) {
+                if (capable != null && !imageSupported(to, capable)) {
                     binding.reportError(imageCompatibilityMessage(to))
                     return false
                 }

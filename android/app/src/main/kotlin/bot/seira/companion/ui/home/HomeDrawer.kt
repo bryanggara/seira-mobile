@@ -81,6 +81,8 @@ internal data class DrawerState(
     val allChatsSelected: Boolean,
     val inboxSelected: Boolean,
     val inboxCount: Int,
+    /** The server answers Department memory, Connected apps and AI usage only for an admin session. */
+    val canAdminister: Boolean,
 )
 
 /** The left drawer: computer, search, departments and the workspace pages. */
@@ -158,30 +160,34 @@ internal fun HomeDrawer(state: DrawerState, actions: DrawerActions, modifier: Mo
                 selected = false,
                 onClick = actions.onTeamMap,
             )
-            DrawerRow(
-                icon = SeiraIcons.BookMarked,
-                label = stringResource(R.string.shell_drawer_department_memory),
-                selected = false,
-                onClick = actions.onTeamMemory,
-            )
+            if (state.canAdminister) {
+                DrawerRow(
+                    icon = SeiraIcons.BookMarked,
+                    label = stringResource(R.string.shell_drawer_department_memory),
+                    selected = false,
+                    onClick = actions.onTeamMemory,
+                )
+            }
             DrawerRow(
                 icon = SeiraIcons.Calendar,
                 label = stringResource(R.string.mobile_calendar_open),
                 selected = false,
                 onClick = actions.onCalendar,
             )
-            DrawerRow(
-                icon = SeiraIcons.Plug,
-                label = stringResource(R.string.settings_connected_apps),
-                selected = false,
-                onClick = actions.onConnectedApps,
-            )
-            DrawerRow(
-                icon = SeiraIcons.Gauge,
-                label = stringResource(R.string.ai_usage_title),
-                selected = false,
-                onClick = actions.onAiUsage,
-            )
+            if (state.canAdminister) {
+                DrawerRow(
+                    icon = SeiraIcons.Plug,
+                    label = stringResource(R.string.settings_connected_apps),
+                    selected = false,
+                    onClick = actions.onConnectedApps,
+                )
+                DrawerRow(
+                    icon = SeiraIcons.Gauge,
+                    label = stringResource(R.string.ai_usage_title),
+                    selected = false,
+                    onClick = actions.onAiUsage,
+                )
+            }
             Spacer(Modifier.size(8.dp))
         }
         DrawerFooter(onSettings = actions.onSettings, onNew = actions.onNew)

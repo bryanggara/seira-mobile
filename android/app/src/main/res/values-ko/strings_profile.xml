@@ -7,6 +7,7 @@
     <string name="profile_activity_today">오늘</string>
     <string name="profile_activity_today_empty">오늘은 아무것도 없습니다.</string>
     <string name="profile_activity_failed">활동을 불러오지 못했습니다.</string>
+    <string name="profile_activity_admin_only">활동을 보려면 이 연결에 관리자 권한이 필요해요.</string>
     <string name="profile_activity_more">더 보기</string>
     <string name="profile_outcome_ran">실행됨</string>
     <string name="profile_outcome_allowed">허용됨</string>

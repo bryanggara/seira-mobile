@@ -7,6 +7,7 @@
     <string name="profile_activity_today">Сегодня</string>
     <string name="profile_activity_today_empty">Сегодня ничего.</string>
     <string name="profile_activity_failed">Не удалось загрузить активность.</string>
+    <string name="profile_activity_admin_only">Для активности этому подключению нужен доступ администратора.</string>
     <string name="profile_activity_more">Показать ещё</string>
     <string name="profile_outcome_ran">Выполнено</string>
     <string name="profile_outcome_allowed">Разрешено</string>

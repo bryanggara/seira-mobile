@@ -1,9 +1,7 @@
-A new look for Seira. Chats groups your bots by department, as on your computer.
+Seira speaks Indonesian. Choose Bahasa Indonesia in Settings. Allow and Deny answers show in your language too.
 
-Follow a working bot on the Lock Screen and in the Dynamic Island. Answer it, stop it or try again without opening the app. New widgets: Crew, Today, Quick task and Routines, plus a New task control.
+A new welcome: four short slides show what Seira does before you connect your computer.
 
-New controls: a sun and moon theme picker, switches that bounce, and an Approval mode ladder from Ask to Full.
+The home tabs float on glass, with search in one round button beside them. Drag along the bar to change tabs.
 
-Turn on Advanced mode in Settings for more chat tools. Automations sets up a routine for you, and the calendar has a Week view.
-
-Some features need the newest Seira on your computer.
+Dictation no longer repeats words when it corrects punctuation or capital letters.

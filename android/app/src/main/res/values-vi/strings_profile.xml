@@ -7,6 +7,7 @@
     <string name="profile_activity_today">Hôm nay</string>
     <string name="profile_activity_today_empty">Hôm nay chưa có gì.</string>
     <string name="profile_activity_failed">Không tải được hoạt động.</string>
+    <string name="profile_activity_admin_only">Cần quyền quản trị trên lần ghép nối này để xem hoạt động.</string>
     <string name="profile_activity_more">Xem thêm</string>
     <string name="profile_outcome_ran">Đã chạy</string>
     <string name="profile_outcome_allowed">Đã cho phép</string>

@@ -90,11 +90,11 @@ export function readReleaseNotes(locale) {
   return readFileSync(new URL(`../${locale}/release_notes.txt`, import.meta.url), "utf8");
 }
 
-// locs: [{ id, locale, attributes }]. Returns [{ id, locale, whatsNew }] for the locales with an empty whatsNew.
+// locs: [{ id, locale, attributes }]. Returns [{ id, locale, whatsNew }] for the locales whose whatsNew differs from the repo notes.
+// App Store Connect copies the whatsNew of the previous version into a new version.
 export function whatsNewPatches(locs, readNotes) {
   const patches = [];
   for (const loc of locs) {
-    if (loc.attributes.whatsNew) continue;
     let text = "";
     try {
       text = String(readNotes(loc.locale) ?? "").trim();
@@ -103,6 +103,7 @@ export function whatsNewPatches(locs, readNotes) {
     }
     if (!text) throw new Error(`No release notes for ${loc.locale}. Fill in ios/AppStore/${loc.locale}/release_notes.txt.`);
     if (text.length > WHATS_NEW_MAX) throw new Error(`The release notes for ${loc.locale} have ${text.length} characters. The limit is ${WHATS_NEW_MAX}.`);
+    if (loc.attributes.whatsNew === text) continue;
     patches.push({ id: loc.id, locale: loc.locale, whatsNew: text });
   }
   return patches;

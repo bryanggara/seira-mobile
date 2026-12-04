@@ -253,6 +253,62 @@ final class ShareClientTests: XCTestCase {
         XCTAssertEqual(ShareRequestStub.capturedRequest?.url?.path, "/api/instances")
     }
 
+    func testVisibleImageSupportIsUnknownForAClientScopeSessionWithoutARequest() async throws {
+        let member = scopedClient(["client"])
+
+        let capable = try await member.imageCapableInstanceIDsIfVisible()
+
+        XCTAssertNil(capable)
+        XCTAssertNil(ShareRequestStub.capturedRequest)
+    }
+
+    func testVisibleImageSupportIsUnknownWhenTheInstanceListIsRefused() async throws {
+        ShareRequestStub.statusCode = 403
+        ShareRequestStub.responseBody = Data(#"{"error":"forbidden: this session lacks the admin scope"}"#.utf8)
+
+        let capable = try await client.imageCapableInstanceIDsIfVisible()
+
+        XCTAssertNil(capable)
+        XCTAssertEqual(ShareRequestStub.capturedRequest?.url?.path, "/api/instances")
+    }
+
+    func testVisibleImageSupportStillReportsAComputerWithoutTheCapability() async {
+        ShareRequestStub.statusCode = 404
+        ShareRequestStub.responseBody = Data(#"{"error":"not found"}"#.utf8)
+
+        do {
+            _ = try await client.imageCapableInstanceIDsIfVisible()
+            XCTFail("expected a 404")
+        } catch APIError.status(code: 404, message: _) {
+            XCTAssertEqual(ShareRequestStub.capturedRequest?.url?.path, "/api/instances")
+        } catch {
+            XCTFail("unexpected error: \(error)")
+        }
+    }
+
+    func testVisibleImageSupportReadsTheListForAnAdminScopeSession() async throws {
+        ShareRequestStub.responseBody = Data(#"{"instances":[{"instanceId":"vision","capabilities":{"images":true}},{"instanceId":"text"}]}"#.utf8)
+
+        let capable = try await scopedClient(["admin", "client"]).imageCapableInstanceIDsIfVisible()
+
+        XCTAssertEqual(capable, Set(["vision"]))
+        XCTAssertEqual(ShareRequestStub.capturedRequest?.url?.path, "/api/instances")
+    }
+
+    private func scopedClient(_ scopes: [String]) -> CompanionClient {
+        CompanionClient(
+            connection: Connection(
+                name: "Server",
+                host: "127.0.0.1",
+                port: 8810,
+                serverEnvironmentId: "env",
+                serverScopes: scopes
+            ),
+            token: "session-token",
+            session: session
+        )
+    }
+
     func testRetrySafeSendRejectsUnsafeRouteComponentsBeforeNetworking() async {
         do {
             try await client.send(

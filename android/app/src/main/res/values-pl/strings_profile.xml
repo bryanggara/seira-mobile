@@ -7,6 +7,7 @@
     <string name="profile_activity_today">Dziś</string>
     <string name="profile_activity_today_empty">Dziś nic.</string>
     <string name="profile_activity_failed">Nie udało się wczytać aktywności.</string>
+    <string name="profile_activity_admin_only">Aktywność wymaga dostępu administratora w tym parowaniu.</string>
     <string name="profile_activity_more">Pokaż więcej</string>
     <string name="profile_outcome_ran">Wykonano</string>
     <string name="profile_outcome_allowed">Zezwolono</string>

@@ -451,12 +451,16 @@ test("isUpdate is true only when another version was released", () => {
   assert.equal(isUpdate([v("a", "READY_FOR_SALE")], "a"), false);
 });
 
-test("whatsNewPatches skips a filled locale, trims, and rejects a long text", () => {
+test("whatsNewPatches replaces a copied text, skips a current one, trims, and rejects a long text", () => {
   const locs = [
     { id: "1", locale: "en-US", attributes: { whatsNew: "" } },
-    { id: "2", locale: "id", attributes: { whatsNew: "Sudah ada" } },
+    { id: "2", locale: "id", attributes: { whatsNew: "Fixes." } },
+    { id: "3", locale: "de-DE", attributes: { whatsNew: "Notes of the previous version" } },
   ];
-  assert.deepEqual(whatsNewPatches(locs, () => "  Fixes.\n"), [{ id: "1", locale: "en-US", whatsNew: "Fixes." }]);
+  assert.deepEqual(whatsNewPatches(locs, () => "  Fixes.\n"), [
+    { id: "1", locale: "en-US", whatsNew: "Fixes." },
+    { id: "3", locale: "de-DE", whatsNew: "Fixes." },
+  ]);
   assert.throws(() => whatsNewPatches(locs, () => "x".repeat(4001)), /en-US.*4000/);
 });
 
@@ -490,13 +494,24 @@ test("an update with an empty What's New gets the release notes, then is submitt
   assert.ok(state.calls.some((c) => c.includes("reviewSubmission")));
 });
 
-test("an update keeps a What's New that is already set", async () => {
+test("an update keeps a What's New that already equals the release notes", async () => {
   const { state, client } = fakeAsc(iosSeed(true, [iosLoc("Kept")]));
   state.currentVersion = "default";
-  const r = await runSubmit(client, iosOpts(), { ...deps(), readNotes: () => assert.fail("must not read notes") });
+  const r = await runSubmit(client, iosOpts(), { ...deps(), readNotes: () => "Kept\n" });
   assert.equal(r.status, "submitted");
   assert.deepEqual(patchCalls(state), []);
   assert.equal(state.locs.default[0].attributes.whatsNew, "Kept");
+});
+
+test("an update replaces the What's New that App Store Connect copied from the previous version", async () => {
+  const { state, client } = fakeAsc(iosSeed(true, [iosLoc("Notes of 1.4.1")]));
+  state.currentVersion = "default";
+  const d = deps();
+  const r = await runSubmit(client, iosOpts(), { ...d, readNotes: () => "Notes of 1.5.0\n" });
+  assert.equal(r.status, "submitted");
+  assert.deepEqual(patchCalls(state), ["PATCH /v1/appStoreVersionLocalizations/loc-en-US"]);
+  assert.equal(state.locs.default[0].attributes.whatsNew, "Notes of 1.5.0");
+  assert.match(d.lines.join("\n"), /IOS: what's new set for en-US/);
 });
 
 test("an update with a locale that has no release notes stops before the submission", async () => {

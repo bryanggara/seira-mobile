@@ -1,9 +1,7 @@
-Tampilan baru Seira. Chats mengelompokkan bot per departemen, sama seperti di komputer.
+Seira kini berbahasa Indonesia. Pilih Bahasa Indonesia di Settings. Jawaban Allow dan Deny juga tampil dalam bahasamu.
 
-Pantau bot yang bekerja di Lock Screen dan Dynamic Island. Jawab, hentikan, atau coba lagi tanpa membuka app. Widget baru: Crew, Today, Quick task, dan Routines, plus control New task.
+Sambutan baru: empat slide singkat menunjukkan kerja Seira sebelum kamu menghubungkan komputer.
 
-Kontrol baru: pemilih tema matahari dan bulan, saklar yang memantul, dan tangga Approval mode dari Ask sampai Full.
+Tab beranda kini melayang di atas kaca, dengan tombol cari bulat di sampingnya. Geser jari di sepanjang bar untuk pindah tab.
 
-Nyalakan Advanced mode di Settings untuk alat chat tambahan. Automations menyiapkan routine untukmu, dan kalender punya tampilan Week.
-
-Beberapa fitur butuh Seira terbaru di komputer.
+Dikte tidak lagi mengulang kata saat memperbaiki tanda baca atau huruf besar.

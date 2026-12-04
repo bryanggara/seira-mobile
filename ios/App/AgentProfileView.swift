@@ -262,10 +262,14 @@ struct AgentProfileView: View {
             } label: {
                 Label("Activity", systemImage: "checklist")
             }
-            NavigationLink {
-                TeamMemoryView(section: current.section ?? "")
-            } label: {
-                Label("Team memory", systemImage: "brain")
+            // Team memory needs the admin scope on a server; a chat-only
+            // phone would only get a forbidden error, so it is not shown.
+            if session.canAdminister {
+                NavigationLink {
+                    TeamMemoryView(section: current.section ?? "")
+                } label: {
+                    Label("Team memory", systemImage: "brain")
+                }
             }
             TextField("Name", text: $name)
                 .textInputAutocapitalization(.words)
